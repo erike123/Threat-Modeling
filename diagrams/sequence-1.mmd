@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant User
+    participant Router as VaultRouter
+    participant Vault as AsyncVault
+    participant Manager as RequestManager
+    participant Escrow as GlobalEscrow
+    participant Hub as Hub (Cross-chain)
+
+    User->>Router: requestDeposit(amount)
+    activate Router
+    Router->>Vault: requestDeposit(amount, controller)
+    activate Vault
+    Vault->>Manager: requestDeposit(vault, assets, controller)
+    activate Manager
+    Manager->>Manager: Validate & Update State
+    Manager->>Escrow: Transfer assets from user
+    Manager->>Hub: Send cross-chain message
+    Manager-->>Vault: Success
+    deactivate Manager
+    Vault-->>Router: Request ID
+    deactivate Vault
+    Router-->>User: Request ID
+    deactivate Router
+
+    Note over Hub: Process on Hub chain
+    Hub-->>Manager: Callback with fulfillment
+
+    User->>Vault: claim(shares)
+    Vault->>Manager: mint(shares, receiver)
+    Manager->>Escrow: Transfer shares
+    Escrow-->>User: Shares received

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centrifuge v3 - Threat Model</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #1a1a1a;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #374151;
+            margin-top: 40px;
+        }
+        .diagram-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+        .nav {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .nav a {
+            display: block;
+            padding: 8px 12px;
+            color: #3b82f6;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .nav a:hover {
+            background: #eff6ff;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        .stat-card .label {
+            color: #6b7280;
+            font-size: 0.9em;
+        }
+        .critical { color: #dc2626; }
+        .high { color: #f59e0b; }
+        .medium { color: #eab308; }
+        .low { color: #22c55e; }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <strong>Navigation</strong>
+        <a href="#architecture">Architecture</a>
+        <a href="#trust">Trust Boundaries</a>
+        <a href="#dataflow">Data Flow</a>
+        <a href="#attack">Attack Surface</a>
+        <a href="#threats">Threat Matrix</a>
+        <a href="#deposit">Deposit Flow</a>
+        <a href="#crosschain">Cross-Chain Flow</a>
+    </nav>
+
+    <div class="container">
+        <h1>🔒 Centrifuge v3 - Threat Model</h1>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="number">172</div>
+                <div class="label">Contracts</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">748</div>
+                <div class="label">Total Threats</div>
+            </div>
+            <div class="stat-card">
+                <div class="number high">294</div>
+                <div class="label">High Severity</div>
+            </div>
+            <div class="stat-card">
+                <div class="number medium">69</div>
+                <div class="label">Medium Severity</div>
+            </div>
+            <div class="stat-card">
+                <div class="number low">211</div>
+                <div class="label">Low Severity</div>
+            </div>
+        </div>
+
+        <h2 id="architecture">🏗️ Architecture Overview</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TB
+    %% Architecture Overview
+
+    subgraph Users["👤 Users"]
+        EOA[External Accounts]
+    end
+
+    subgraph Vault["🏦 Vault"]
+        AsyncVault["AsyncVault"]
+        BaseVault["BaseVault"]
+        SyncDepositVault["SyncDepositVault"]
+    end
+
+    subgraph Core["⚙️ Core"]
+        Hub["Hub"]
+        Spoke["Spoke"]
+        AsyncRequestManager["AsyncRequestManager"]
+        BalanceSheet["BalanceSheet"]
+    end
+
+    subgraph Messaging["📡 Messaging"]
+        Gateway["Gateway"]
+        MessageProcessor["MessageProcessor"]
+        Adapters["Bridge Adapters"]
+    end
+
+    subgraph AccessControl["🔐 Access Control"]
+        Root["Root"]
+        Auth["Auth"]
+        Guardian["Guardian"]
+    end
+
+    subgraph Storage["💾 Storage"]
+        Escrow["Escrow"]
+        PoolEscrow["PoolEscrow"]
+    end
+
+    %% Connections
+    EOA --> Vault
+    Vault --> Core
+    Core --> Storage
+    Core --> Messaging
+    Messaging --> External[("🌐 External Chains")]
+    AccessControl -.-> Core
+    AccessControl -.-> Vault
+
+    %% Styling
+    classDef userClass fill:#e1f5fe,stroke:#01579b
+    classDef coreClass fill:#f3e5f5,stroke:#4a148c
+    classDef vaultClass fill:#e8f5e9,stroke:#1b5e20
+    classDef msgClass fill:#fff3e0,stroke:#e65100
+    classDef accessClass fill:#ffebee,stroke:#b71c1c
+
+    class Users userClass
+    class Core coreClass
+    class Vault vaultClass
+    class Messaging msgClass
+    class AccessControl accessClass
+            </pre>
+        </div>
+
+        <h2 id="trust">🔐 Trust Boundaries</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TB
+    subgraph UserInterface["👤 User Interface (User)"]
+        Vaults["Vaults (15 contracts)"]
+        Router["VaultRouter"]
+    end
+
+    subgraph CoreProtocol["🤖 Core Protocol (System)"]
+        Hub["Hub"]
+        Spoke["Spoke"]
+        Managers["Request Managers"]
+    end
+
+    subgraph AccessCtrl["👑 Access Control (Admin)"]
+        Root["Root"]
+        Guardian["Guardian"]
+    end
+
+    subgraph CrossChain["🤖 Cross-Chain Messaging (System)"]
+        Gateway["Gateway"]
+        Adapters["Adapters"]
+    end
+
+    UserInterface -->|trusts| CoreProtocol
+    CoreProtocol -->|trusts| AccessCtrl
+    CoreProtocol -->|trusts| CrossChain
+
+    classDef userLevel fill:#e3f2fd,stroke:#1565c0
+    classDef adminLevel fill:#ffebee,stroke:#c62828
+    classDef systemLevel fill:#f3e5f5,stroke:#6a1b9a
+
+    class UserInterface userLevel
+    class AccessCtrl adminLevel
+    class CoreProtocol,CrossChain systemLevel
+            </pre>
+        </div>
+
+        <h2 id="dataflow">💰 Asset Flows</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart LR
+    subgraph Deposits["💵 Deposit Flow"]
+        User1["User"] -->|deposit| Vault1["Vault"]
+        Vault1 -->|transfer| Escrow1["GlobalEscrow"]
+        Escrow1 -->|approve| PoolEscrow1["PoolEscrow"]
+    end
+
+    subgraph Shares["🪙 Share Flow"]
+        Manager["RequestManager"] -->|mint| ShareToken["ShareToken"]
+        ShareToken -->|transfer| User2["User"]
+    end
+
+    subgraph Redemptions["💸 Redemption Flow"]
+        User3["User"] -->|redeem| Vault2["Vault"]
+        Vault2 -->|burn| ShareToken2["ShareToken"]
+        PoolEscrow2["PoolEscrow"] -->|withdraw| User3
+    end
+            </pre>
+        </div>
+
+        <h2 id="attack">🎯 Attack Surface</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart LR
+    subgraph HighRisk["🔴 High Risk Entry Points"]
+        HR1["Spoke.registerAsset() 💰📞"]
+        HR2["Spoke.crosschainTransferShares() 💰📞"]
+        HR3["VaultRouter.multicall() 💰"]
+        HR4["AsyncVault.requestDeposit() 📞"]
+        HR5["AsyncVault.requestRedeem() 📞"]
+    end
+
+    subgraph MediumRisk["🟡 Medium Risk Entry Points"]
+        MR1["BaseVault.authorizeOperator()"]
+        MR2["ShareToken.transfer()"]
+        MR3["ShareToken.approve()"]
+    end
+
+    subgraph LowRisk["🟢 Low Risk Entry Points"]
+        LR1["BaseVault.convertToShares()"]
+        LR2["BaseVault.convertToAssets()"]
+        LR3["View functions"]
+    end
+
+    Attacker((🎭 Attacker)) --> HighRisk
+    Attacker --> MediumRisk
+
+    classDef highRiskClass fill:#ffcdd2,stroke:#b71c1c
+    classDef mediumRiskClass fill:#fff9c4,stroke:#f57f17
+    classDef lowRiskClass fill:#c8e6c9,stroke:#2e7d32
+
+    class HighRisk highRiskClass
+    class MediumRisk mediumRiskClass
+    class LowRisk lowRiskClass
+            </pre>
+        </div>
+
+        <h2 id="threats">📊 Threat Distribution (STRIDE)</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+pie title Threats by STRIDE Category
+    "Denial of Service" : 294
+    "Elevation of Privilege" : 174
+    "Repudiation" : 211
+    "Tampering" : 45
+    "Spoofing" : 24
+            </pre>
+        </div>
+
+        <h2 id="deposit">🔄 Deposit Sequence</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+sequenceDiagram
+    participant User
+    participant Router as VaultRouter
+    participant Vault as AsyncVault
+    participant Manager as RequestManager
+    participant Escrow as GlobalEscrow
+    participant Hub as Hub (Cross-chain)
+
+    User->>Router: requestDeposit(amount)
+    activate Router
+    Router->>Vault: requestDeposit(amount, controller)
+    activate Vault
+    Vault->>Manager: requestDeposit(vault, assets, controller)
+    activate Manager
+    Manager->>Manager: Validate & Update State
+    Manager->>Escrow: Transfer assets from user
+    Manager->>Hub: Send cross-chain message
+    Manager-->>Vault: Success
+    deactivate Manager
+    Vault-->>Router: Request ID
+    deactivate Vault
+    Router-->>User: Request ID
+    deactivate Router
+
+    Note over Hub: Process on Hub chain
+    Hub-->>Manager: Callback with fulfillment
+
+    User->>Vault: claim(shares)
+    Vault->>Manager: mint(shares, receiver)
+    Manager->>Escrow: Transfer shares
+    Escrow-->>User: Shares received
+            </pre>
+        </div>
+
+        <h2 id="crosschain">🌐 Cross-Chain Message Flow</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+sequenceDiagram
+    participant Spoke as Spoke Chain
+    participant Gateway as Gateway
+    participant Adapter as Bridge Adapter
+    participant External as External Bridge
+    participant HubGateway as Hub Gateway
+    participant Hub as Hub Chain
+
+    Spoke->>Gateway: send(message)
+    activate Gateway
+    Gateway->>Gateway: Batch messages
+    Gateway->>Adapter: dispatch(payload)
+    activate Adapter
+    Adapter->>External: Bridge-specific call
+    deactivate Adapter
+    deactivate Gateway
+
+    External-->>HubGateway: Receive message
+    activate HubGateway
+    HubGateway->>HubGateway: Validate & Parse
+    HubGateway->>Hub: Execute handler
+    activate Hub
+    Hub->>Hub: Process request
+    Hub-->>HubGateway: Response
+    deactivate Hub
+    deactivate HubGateway
+            </pre>
+        </div>
+
+        <hr style="margin-top: 50px;">
+        <p style="text-align: center; color: #6b7280;">
+            Generated by Solidity Threat Model Generator
+        </p>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true
+            }
+        });
+    </script>
+</body>
+</html>

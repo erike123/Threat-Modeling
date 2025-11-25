@@ -1,0 +1,34 @@
+flowchart LR
+    %% Data Flow Diagram - Asset Movement
+
+    subgraph ETHFlows["💰 ETH Flows"]
+        User0["User"] -->|"fallback"| MerkleProofManager0["MerkleProofManager"]
+        User1["User"] -->|"fallback"| PoolEscrow1["PoolEscrow"]
+        User2["User"] -->|"multicall"| Multicall2["Multicall"]
+        User3["User"] -->|"notifyDeposit"| IHub3["IHub"]
+        User4["User"] -->|"crosschainTransferShares"| Spoke4["Spoke"]
+        User5["User"] -->|"multicall"| BalanceSheet5["BalanceSheet"]
+        User6["User"] -->|"createPool"| IHubGuardianActions6["IHubGuardianActions"]
+        User7["User"] -->|"request"| IHubGatewayHandler7["IHubGatewayHandler"]
+    end
+
+    subgraph ERC20Flows["💰 ERC20 Flows"]
+        Recoverable0["Recoverable"] -->|"recoverTokens"| SafeTransferLib0["SafeTransferLib"]
+        Recoverable1["Recoverable"] -->|"recoverTokens"| unknown1["unknown"]
+        Escrow2["Escrow"] -->|"authTransferTo"| SafeTransferLib2["SafeTransferLib"]
+        Escrow3["Escrow"] -->|"authTransferTo"| unknown3["unknown"]
+        ShareToken4["ShareToken"] -->|"transfer"| super4["super"]
+        BalanceSheet5["BalanceSheet"] -->|"deposit"| unknown5["unknown"]
+    end
+
+    subgraph SharesFlows["💰 Shares Flows"]
+        Protocol0["Protocol"] -->|"mint"| syncDepositManager0["syncDepositManager"]
+        Protocol1["Protocol"] -->|"mint"| unknown1["unknown"]
+        share2["share"] -->|"crosschainTransferShares"| Protocol2["Protocol"]
+        Protocol3["Protocol"] -->|"executeTransferShares"| shareToken_3["shareToken_"]
+        Protocol4["Protocol"] -->|"mint"| super4["super"]
+        super5["super"] -->|"burn"| Protocol5["Protocol"]
+        Protocol6["Protocol"] -->|"issue"| token6["token"]
+        token7["token"] -->|"revoke"| Protocol7["Protocol"]
+    end
+

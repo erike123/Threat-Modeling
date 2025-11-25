@@ -1,0 +1,60 @@
+flowchart TB
+    %% Trust Boundaries
+
+    subgraph User_Interface["👤 User Interface (User)"]
+        VaultDecoder["VaultDecoder"]
+        SyncDepositVault["SyncDepositVault"]
+        BaseVault["BaseVault"]
+        BaseAsyncRedeemVault["BaseAsyncRedeemVault"]
+        BaseSyncDepositVault["BaseSyncDepositVault"]
+        AsyncVault["AsyncVault"]
+        IVaultRouter["IVaultRouter"]
+        IBaseVault["IBaseVault"]
+        User_InterfaceMore["... +7 more"]
+    end
+
+    subgraph Core_Protocol["🤖 Core Protocol (System)"]
+        OnOfframpManager["OnOfframpManager"]
+        OnOfframpManagerFactory["OnOfframpManagerFactory"]
+        MerkleProofManager["MerkleProofManager"]
+        MerkleProofManagerFactory["MerkleProofManagerFactory"]
+        ShareClassManager["ShareClassManager"]
+        HubRegistry["HubRegistry"]
+        HubHelpers["HubHelpers"]
+        IOnOfframpManagerFactory["IOnOfframpManagerFactory"]
+        Core_ProtocolMore["... +28 more"]
+    end
+
+    subgraph Access_Control["👑 Access Control (Admin)"]
+        Root["Root"]
+        Guardian["Guardian"]
+        Auth["Auth"]
+        IRoot["IRoot"]
+        IHubGuardianActions["IHubGuardianActions"]
+        IGuardian["IGuardian"]
+        IRootMessageSender["IRootMessageSender"]
+        IAuth["IAuth"]
+    end
+
+    subgraph Cross_Chain_Messaging["🤖 Cross-Chain Messaging (System)"]
+        IHubGatewayHandler["IHubGatewayHandler"]
+        ISpokeGatewayHandler["ISpokeGatewayHandler"]
+        IUpdateContractGatewayHandler["IUpdateContractGatewayHandler"]
+        IBalanceSheetGatewayHandler["IBalanceSheetGatewayHandler"]
+        IGateway["IGateway"]
+        IAdapter["IAdapter"]
+        WormholeAdapter["WormholeAdapter"]
+        IWormholeAdapter["IWormholeAdapter"]
+        Cross_Chain_MessagingMore["... +3 more"]
+    end
+
+    %% Trust Relationships
+    User_Interface -.->|trusts| Core_Protocol
+    Core_Protocol -.->|trusts| Access_Control
+    Access_Control -.->|trusts| Cross_Chain_Messaging
+
+    %% Styling
+    classDef userLevel fill:#e3f2fd,stroke:#1565c0
+    classDef operatorLevel fill:#fff8e1,stroke:#f9a825
+    classDef adminLevel fill:#ffebee,stroke:#c62828
+    classDef systemLevel fill:#f3e5f5,stroke:#6a1b9a

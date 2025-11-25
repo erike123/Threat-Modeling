@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centrifuge V3 - Security Assessment Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .page-break { page-break-after: always; }
+            .no-print { display: none; }
+            nav { display: none; }
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: #1f2937;
+            background: #f9fafb;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: white;
+        }
+
+        /* Cover Page */
+        .cover-page {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+        }
+
+        .cover-page h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .cover-page .subtitle {
+            font-size: 1.5em;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .cover-page .meta {
+            font-size: 1.1em;
+            margin-top: 60px;
+        }
+
+        .cover-page .confidential {
+            margin-top: 40px;
+            padding: 15px 30px;
+            background: rgba(220, 38, 38, 0.9);
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        nav a {
+            display: block;
+            padding: 8px 12px;
+            color: #3b82f6;
+            text-decoration: none;
+            border-radius: 4px;
+            margin-bottom: 4px;
+        }
+
+        nav a:hover {
+            background: #eff6ff;
+        }
+
+        /* Typography */
+        h1 {
+            font-size: 2.5em;
+            color: #111827;
+            border-bottom: 4px solid #3b82f6;
+            padding-bottom: 15px;
+            margin: 40px 0 30px 0;
+        }
+
+        h2 {
+            font-size: 2em;
+            color: #1f2937;
+            margin: 30px 0 20px 0;
+            border-left: 5px solid #3b82f6;
+            padding-left: 15px;
+        }
+
+        h3 {
+            font-size: 1.5em;
+            color: #374151;
+            margin: 25px 0 15px 0;
+        }
+
+        h4 {
+            font-size: 1.2em;
+            color: #4b5563;
+            margin: 20px 0 10px 0;
+        }
+
+        /* Executive Summary */
+        .executive-summary {
+            background: linear-gradient(135deg, #fef3c7 0%, #fcd34d 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin: 30px 0;
+            border-left: 6px solid #f59e0b;
+        }
+
+        .executive-summary h2 {
+            border: none;
+            padding: 0;
+            margin-top: 0;
+        }
+
+        /* Risk Badges */
+        .risk-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            margin: 5px;
+        }
+
+        .risk-critical {
+            background: #fecaca;
+            color: #991b1b;
+            border: 2px solid #dc2626;
+        }
+
+        .risk-high {
+            background: #fed7aa;
+            color: #9a3412;
+            border: 2px solid #f59e0b;
+        }
+
+        .risk-medium {
+            background: #fef3c7;
+            color: #92400e;
+            border: 2px solid #eab308;
+        }
+
+        .risk-low {
+            background: #d1fae5;
+            color: #065f46;
+            border: 2px solid #22c55e;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card-critical {
+            border-left: 6px solid #dc2626;
+            background: #fef2f2;
+        }
+
+        .card-high {
+            border-left: 6px solid #f59e0b;
+            background: #fffbeb;
+        }
+
+        /* Attack Vector Grid */
+        .attack-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .attack-card {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .attack-card:hover {
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .attack-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+        }
+
+        .attack-id {
+            font-family: 'Courier New', monospace;
+            background: #f3f4f6;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+        }
+
+        thead {
+            background: #3b82f6;
+            color: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #e5e7eb;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        tbody tr:hover {
+            background: #eff6ff;
+        }
+
+        /* Simulation Steps */
+        .simulation-steps {
+            background: #f9fafb;
+            border-left: 4px solid #3b82f6;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .simulation-steps ol {
+            margin-left: 20px;
+        }
+
+        .simulation-steps li {
+            margin: 10px 0;
+            padding-left: 10px;
+        }
+
+        /* Charts Container */
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        canvas {
+            max-width: 100%;
+            height: 400px !important;
+        }
+
+        /* Mermaid Diagrams */
+        .diagram-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        /* CTO Briefing */
+        .cto-briefing {
+            background: linear-gradient(135deg, #dbeafe 0%, #93c5fd 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin: 30px 0;
+            border-left: 6px solid #3b82f6;
+        }
+
+        /* Recommendations */
+        .recommendation-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .recommendation-list li {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #3b82f6;
+            border-radius: 4px;
+        }
+
+        .recommendation-list li::before {
+            content: '✓ ';
+            color: #10b981;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        /* Runbook */
+        .runbook {
+            background: #fef2f2;
+            border: 2px solid #dc2626;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .runbook h4 {
+            color: #dc2626;
+            margin-top: 15px;
+        }
+
+        .runbook ul {
+            margin: 10px 0 10px 20px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 10px 5px;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: #2563eb;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-box {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+            border-top: 2px solid #e5e7eb;
+            margin-top: 60px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="no-print">
+        <strong>📑 Navigation</strong>
+        <a href="#cover">Cover</a>
+        <a href="#executive">Executive Summary</a>
+        <a href="#stats">Statistics</a>
+        <a href="#risk-map">Risk Map</a>
+        <a href="#attack-vectors">Attack Vectors</a>
+        <a href="#simulations">Attack Simulations</a>
+        <a href="#mev">MEV Exploitation</a>
+        <a href="#oracle">Oracle Manipulation</a>
+        <a href="#crosschain">Cross-Chain Vectors</a>
+        <a href="#privilege">Privilege Escalation</a>
+        <a href="#recommendations">Recommendations</a>
+        <a href="#cto">CTO Briefing</a>
+        <a href="#" onclick="window.print()" class="no-print">🖨️ Print/PDF</a>
+    </nav>
+
+    <!-- Cover Page -->
+    <div class="cover-page page-break" id="cover">
+        <h1>🛡️ Smart Contract<br>Threat Modeling Report</h1>
+        <div class="subtitle">Comprehensive Attack Surface Analysis</div>
+        <div class="subtitle">Centrifuge V3 Protocol</div>
+
+        <div class="meta">
+            <p><strong>Prepared For:</strong> Centrifuge Protocol Team</p>
+            <p><strong>Prepared By:</strong> Security Assessment Team</p>
+            <p><strong>Date:</strong> <span id="reportDate"></span></p>
+            <p><strong>Version:</strong> 1.0</p>
+        </div>
+
+        <div class="confidential">
+            ⚠️ CONFIDENTIAL - INTERNAL USE ONLY
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Executive Summary -->
+        <div class="page-break" id="executive">
+            <div class="executive-summary">
+                <h2>📊 Executive Summary</h2>
+                <div id="execSummaryContent"></div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="page-break" id="stats">
+            <h1>📈 Assessment Statistics</h1>
+            <div class="stats-grid" id="statsGrid"></div>
+
+            <div class="chart-container">
+                <h3>Risk Distribution</h3>
+                <canvas id="riskChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3>Attack Vectors by Category</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Critical Risk Map -->
+        <div class="page-break" id="risk-map">
+            <h1>🗺️ Critical Risk Map</h1>
+            <div class="diagram-container">
+                <pre class="mermaid" id="riskMapDiagram"></pre>
+            </div>
+            <div id="riskMapDetails"></div>
+        </div>
+
+        <!-- Attack Vectors -->
+        <div class="page-break" id="attack-vectors">
+            <h1>⚔️ Attack Vectors Analysis</h1>
+            <div id="attackVectorsContent"></div>
+        </div>
+
+        <!-- Attack Simulations -->
+        <div class="page-break" id="simulations">
+            <h1>🎮 Attack Simulation Scenarios</h1>
+            <div id="simulationsContent"></div>
+        </div>
+
+        <!-- MEV Exploitation -->
+        <div class="page-break" id="mev">
+            <h1>💰 MEV Exploitation Paths</h1>
+            <div class="diagram-container">
+                <pre class="mermaid" id="mevDiagram"></pre>
+            </div>
+            <div id="mevContent"></div>
+        </div>
+
+        <!-- Oracle Manipulation -->
+        <div class="page-break" id="oracle">
+            <h1>📡 Oracle Manipulation Mapping</h1>
+            <div class="diagram-container">
+                <pre class="mermaid" id="oracleDiagram"></pre>
+            </div>
+            <div id="oracleContent"></div>
+        </div>
+
+        <!-- Cross-Chain Vectors -->
+        <div class="page-break" id="crosschain">
+            <h1>🌐 Cross-Chain Desync Vectors</h1>
+            <div class="diagram-container">
+                <pre class="mermaid" id="crosschainDiagram"></pre>
+            </div>
+            <div id="crosschainContent"></div>
+        </div>
+
+        <!-- Privilege Escalation -->
+        <div class="page-break" id="privilege">
+            <h1>👑 Privilege Escalation Mapping</h1>
+            <div class="diagram-container">
+                <pre class="mermaid" id="privilegeDiagram"></pre>
+            </div>
+            <div id="privilegeContent"></div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="page-break" id="recommendations">
+            <h1>💡 Recommendations & Mitigations</h1>
+            <div id="recommendationsContent"></div>
+        </div>
+
+        <!-- CTO Briefing -->
+        <div class="page-break" id="cto">
+            <div class="cto-briefing">
+                <h1>📋 Executive Briefing for CTO</h1>
+                <div id="ctoBriefingContent"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>Centrifuge V3 - Security Assessment Report</strong></p>
+            <p>Generated by Advanced Threat Analyzer | <span id="footerDate"></span></p>
+            <p style="font-size: 0.85em; margin-top: 10px;">
+                This report contains confidential security information.<br>
+                Distribution limited to authorized personnel only.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Initialize
+        document.getElementById('reportDate').textContent = new Date().toLocaleDateString();
+        document.getElementById('footerDate').textContent = new Date().toLocaleDateString();
+
+        // Load report data
+        async function loadReport() {
+            try {
+                const response = await fetch('advanced_threat_report.json');
+                const report = await response.json();
+
+                renderExecutiveSummary(report.executive_summary);
+                renderStatistics(report);
+                renderRiskMap(report.critical_risk_map);
+                renderAttackVectors(report.attack_vectors);
+                renderSimulations(report.attack_simulations);
+                renderMEVAnalysis(report.mev_exploitation_paths);
+                renderOracleMapping(report);
+                renderCrosschainVectors(report);
+                renderPrivilegeEscalation(report.privilege_escalation_map);
+                renderRecommendations(report.recommendations);
+                renderCTOBriefing(report.cto_briefing);
+
+                // Initialize Mermaid
+                mermaid.initialize({ startOnLoad: true, theme: 'default' });
+
+            } catch (error) {
+                console.error('Error loading report:', error);
+                alert('Please run advanced_threat_analyzer.py first to generate the report data.');
+            }
+        }
+
+        function renderExecutiveSummary(summary) {
+            const html = `
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-number">${summary.total_contracts_analyzed}</div>
+                        <div class="stat-label">Contracts Analyzed</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">${summary.total_threats_identified}</div>
+                        <div class="stat-label">Threats Identified</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" style="color: #dc2626;">${summary.critical_attack_vectors}</div>
+                        <div class="stat-label">Critical Vectors</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" style="color: #f59e0b;">${summary.high_risk_vectors}</div>
+                        <div class="stat-label">High Risk Vectors</div>
+                    </div>
+                </div>
+
+                <h3>Overall Risk Rating: <span class="risk-badge risk-${summary.overall_risk_rating.toLowerCase()}">${summary.overall_risk_rating}</span></h3>
+
+                <h3>Key Findings:</h3>
+                <ul>
+                    ${summary.key_findings.map(f => `<li>${f}</li>`).join('')}
+                </ul>
+
+                ${summary.immediate_actions_required ? `
+                    <div style="background: #fef2f2; border-left: 4px solid #dc2626; padding: 15px; margin-top: 20px; border-radius: 4px;">
+                        <strong style="color: #dc2626;">⚠️ IMMEDIATE ACTION REQUIRED</strong>
+                        <p>Critical vulnerabilities identified that require immediate attention before deployment.</p>
+                    </div>
+                ` : ''}
+            `;
+
+            document.getElementById('execSummaryContent').innerHTML = html;
+        }
+
+        function renderStatistics(report) {
+            const stats = report.executive_summary;
+
+            const html = `
+                <div class="stat-box">
+                    <div class="stat-number">${stats.total_contracts_analyzed}</div>
+                    <div class="stat-label">Contracts</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">${stats.total_threats_identified}</div>
+                    <div class="stat-label">Threats</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: #dc2626;">${stats.critical_attack_vectors}</div>
+                    <div class="stat-label">Critical</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: #f59e0b;">${stats.high_risk_vectors}</div>
+                    <div class="stat-label">High</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: #eab308;">${stats.mev_exploitable_vectors}</div>
+                    <div class="stat-label">MEV Exploitable</div>
+                </div>
+            `;
+
+            document.getElementById('statsGrid').innerHTML = html;
+
+            // Risk Chart
+            const riskCtx = document.getElementById('riskChart').getContext('2d');
+            new Chart(riskCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: [
+                            report.critical_risk_map.CRITICAL.length,
+                            report.critical_risk_map.HIGH.length,
+                            report.critical_risk_map.MEDIUM.length,
+                            report.critical_risk_map.LOW.length
+                        ],
+                        backgroundColor: ['#dc2626', '#f59e0b', '#eab308', '#22c55e']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // Category Chart
+            const catCtx = document.getElementById('categoryChart').getContext('2d');
+            const categories = Object.entries(report.risk_categorization).map(([key, data]) => ({
+                name: data.category_name,
+                count: data.vector_count
+            }));
+
+            new Chart(catCtx, {
+                type: 'bar',
+                data: {
+                    labels: categories.map(c => c.name),
+                    datasets: [{
+                        label: 'Attack Vectors',
+                        data: categories.map(c => c.count),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderRiskMap(riskMap) {
+            // Mermaid diagram
+            const criticalVectors = riskMap.CRITICAL.slice(0, 5);
+            const highVectors = riskMap.HIGH.slice(0, 5);
+
+            const diagram = `
+graph TB
+    A[Centrifuge V3 Protocol] --> B[Critical Risks]
+    A --> C[High Risks]
+    A --> D[Medium/Low Risks]
+
+    ${criticalVectors.map((v, i) => `B --> CR${i}["${v.id}: ${v.name}"]`).join('\n    ')}
+    ${highVectors.map((v, i) => `C --> HR${i}["${v.id}: ${v.name}"]`).join('\n    ')}
+
+    style B fill:#fecaca,stroke:#dc2626
+    style C fill:#fed7aa,stroke:#f59e0b
+    ${criticalVectors.map((v, i) => `style CR${i} fill:#fef2f2,stroke:#dc2626`).join('\n    ')}
+    ${highVectors.map((v, i) => `style HR${i} fill:#fffbeb,stroke:#f59e0b`).join('\n    ')}
+            `;
+
+            document.getElementById('riskMapDiagram').textContent = diagram;
+
+            // Details table
+            const html = `
+                <h2>Critical Risk Details</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Attack Vector</th>
+                            <th>Category</th>
+                            <th>Impact</th>
+                            <th>Likelihood</th>
+                            <th>Affected Contracts</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${riskMap.CRITICAL.map(v => `
+                            <tr>
+                                <td><code>${v.id}</code></td>
+                                <td><strong>${v.name}</strong></td>
+                                <td>${v.category}</td>
+                                <td>${v.impact}</td>
+                                <td>${v.likelihood}</td>
+                                <td>${v.affected_contracts.join(', ')}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            document.getElementById('riskMapDetails').innerHTML = html;
+        }
+
+        function renderAttackVectors(attackVectors) {
+            const grouped = {};
+            attackVectors.forEach(av => {
+                if (!grouped[av.category]) grouped[av.category] = [];
+                grouped[av.category].push(av);
+            });
+
+            let html = '';
+            for (const [category, vectors] of Object.entries(grouped)) {
+                html += `<h2>${category.toUpperCase()}</h2><div class="attack-grid">`;
+
+                vectors.forEach(av => {
+                    const vector = av.vector;
+                    html += `
+                        <div class="attack-card">
+                            <div class="attack-card-header">
+                                <h4>${vector.name}</h4>
+                                <span class="attack-id">${vector.id}</span>
+                            </div>
+                            <p><strong>Risk:</strong> <span class="risk-badge risk-${av.risk_level.toLowerCase()}">${av.risk_level}</span></p>
+                            <p><strong>Impact:</strong> ${vector.impact}</p>
+                            <p><strong>Likelihood:</strong> ${vector.likelihood}</p>
+                            ${vector.mev_exploitable ? '<p><strong>⚠️ MEV Exploitable</strong></p>' : ''}
+                            <p style="margin-top: 10px;">${vector.description}</p>
+                            <p style="margin-top: 10px;"><strong>Affected:</strong> ${vector.affected_contracts.join(', ')}</p>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+            }
+
+            document.getElementById('attackVectorsContent').innerHTML = html;
+        }
+
+        function renderSimulations(simulations) {
+            let html = '';
+
+            simulations.forEach(sim => {
+                html += `
+                    <div class="card card-critical">
+                        <h3>${sim.simulation_id}: ${sim.name}</h3>
+
+                        <h4>Attack Scenario</h4>
+                        <p><strong>Attacker Profile:</strong> ${sim.scenario.attacker_profile}</p>
+                        <p><strong>Required Resources:</strong> ${sim.scenario.required_resources}</p>
+                        <p><strong>Timeline:</strong> ${sim.scenario.timeline}</p>
+
+                        <div class="simulation-steps">
+                            <h4>Attack Steps</h4>
+                            <ol>
+                                ${sim.steps.map(step => `<li>${step}</li>`).join('')}
+                            </ol>
+                        </div>
+
+                        <h4>Expected Outcome</h4>
+                        <ul>
+                            <li><strong>Financial Impact:</strong> ${sim.expected_outcome.financial_impact}</li>
+                            <li><strong>Operational Impact:</strong> ${sim.expected_outcome.operational_impact}</li>
+                            <li><strong>Recovery Time:</strong> ${sim.expected_outcome.recovery_time}</li>
+                        </ul>
+
+                        <h4>Detection Methods</h4>
+                        <ul>
+                            ${sim.detection_methods.map(m => `<li>${m}</li>`).join('')}
+                        </ul>
+
+                        <div class="runbook">
+                            <h4>🚨 Incident Response Runbook</h4>
+
+                            <h4>Immediate Actions</h4>
+                            <ul>${sim.response_runbook.immediate_actions.map(a => `<li>${a}</li>`).join('')}</ul>
+
+                            <h4>Containment</h4>
+                            <ul>${sim.response_runbook.containment.map(a => `<li>${a}</li>`).join('')}</ul>
+
+                            <h4>Recovery</h4>
+                            <ul>${sim.response_runbook.recovery.map(a => `<li>${a}</li>`).join('')}</ul>
+
+                            <h4>Post-Incident</h4>
+                            <ul>${sim.response_runbook.post_incident.map(a => `<li>${a}</li>`).join('')}</ul>
+
+                            <h4>Emergency Contacts</h4>
+                            <ul>${sim.response_runbook.contacts.map(c => `<li>${c}</li>`).join('')}</ul>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('simulationsContent').innerHTML = html;
+        }
+
+        function renderMEVAnalysis(mevPaths) {
+            // Diagram
+            const diagram = `
+graph LR
+    A[MEV Operator] --> B[Front-running]
+    A --> C[Sandwiching]
+    A --> D[Oracle Manipulation]
+    A --> E[Cross-chain Arbitrage]
+
+    B --> B1[Deposit/Withdrawal]
+    C --> C1[Large Trades]
+    D --> D1[Flash Loans]
+    E --> E1[Price Differences]
+
+    style A fill:#fecaca,stroke:#dc2626
+    style B fill:#fed7aa,stroke:#f59e0b
+    style C fill:#fed7aa,stroke:#f59e0b
+    style D fill:#fed7aa,stroke:#f59e0b
+    style E fill:#fed7aa,stroke:#f59e0b
+            `;
+
+            document.getElementById('mevDiagram').textContent = diagram;
+
+            // Content
+            let html = '<table><thead><tr><th>ID</th><th>Vector</th><th>Method</th><th>Profit Potential</th><th>Difficulty</th></tr></thead><tbody>';
+
+            mevPaths.forEach(path => {
+                html += `
+                    <tr>
+                        <td><code>${path.id}</code></td>
+                        <td><strong>${path.name}</strong></td>
+                        <td>${path.exploitation_method}</td>
+                        <td>${path.profit_potential}</td>
+                        <td>${path.difficulty}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            document.getElementById('mevContent').innerHTML = html;
+        }
+
+        function renderOracleMapping(report) {
+            const diagram = `
+graph TB
+    A[Oracle System] --> B[Price Feeds]
+    A --> C[Update Mechanism]
+
+    B --> B1[Staleness Check]
+    B --> B2[Deviation Check]
+    B --> B3[Multi-source Aggregation]
+
+    C --> C1[Update Frequency]
+    C --> C2[Keeper Network]
+    C --> C3[Emergency Update]
+
+    D[Attacker] -.->|Exploit| B1
+    D -.->|Manipulate| B
+    D -.->|Front-run| C
+
+    style A fill:#dbeafe,stroke:#3b82f6
+    style D fill:#fecaca,stroke:#dc2626
+    style B1 fill:#fef2f2,stroke:#dc2626
+    style B fill:#fef2f2,stroke:#dc2626
+    style C fill:#fef2f2,stroke:#dc2626
+            `;
+
+            document.getElementById('oracleDiagram').textContent = diagram;
+
+            const oracleVectors = report.attack_vectors.filter(av => av.category === 'oracle');
+            let html = '<div class="attack-grid">';
+
+            oracleVectors.forEach(av => {
+                html += `
+                    <div class="card card-high">
+                        <h4>${av.vector.id}: ${av.vector.name}</h4>
+                        <p>${av.vector.description}</p>
+                        <p><strong>Mitigations:</strong></p>
+                        <ul>${av.vector.mitigation.map(m => `<li>${m}</li>`).join('')}</ul>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            document.getElementById('oracleContent').innerHTML = html;
+        }
+
+        function renderCrosschainVectors(report) {
+            const diagram = `
+graph LR
+    A[Spoke Chain] -->|Bridge Message| B[Gateway]
+    B -->|Relay| C[External Bridge]
+    C -->|Deliver| D[Hub Gateway]
+    D -->|Execute| E[Hub Chain]
+
+    F[Attacker] -.->|Message Failure| C
+    F -.->|Replay Attack| D
+    F -.->|State Desync| E
+
+    style F fill:#fecaca,stroke:#dc2626
+    style C fill:#fef2f2,stroke:#dc2626
+    style D fill:#fef2f2,stroke:#dc2626
+            `;
+
+            document.getElementById('crosschainDiagram').textContent = diagram;
+
+            const crosschainVectors = report.attack_vectors.filter(av => av.category === 'crosschain');
+            let html = '';
+
+            crosschainVectors.forEach(av => {
+                html += `
+                    <div class="card card-critical">
+                        <h3>${av.vector.id}: ${av.vector.name}</h3>
+                        <p><span class="risk-badge risk-${av.risk_level.toLowerCase()}">${av.risk_level}</span></p>
+                        <p><strong>Impact:</strong> ${av.vector.impact}</p>
+                        <p>${av.vector.description}</p>
+
+                        <h4>Prerequisites:</h4>
+                        <ul>${av.vector.prerequisites.map(p => `<li>${p}</li>`).join('')}</ul>
+
+                        <h4>Affected Components:</h4>
+                        <ul>${av.vector.affected_contracts.map(c => `<li>${c}</li>`).join('')}</ul>
+
+                        <h4>Mitigations:</h4>
+                        <ul>${av.vector.mitigation.map(m => `<li>${m}</li>`).join('')}</ul>
+                    </div>
+                `;
+            });
+
+            document.getElementById('crosschainContent').innerHTML = html;
+        }
+
+        function renderPrivilegeEscalation(privMap) {
+            const diagram = `
+graph TB
+    A[Normal User] -->|Exploit| B[Factory Vulnerability]
+    B --> C[Unauthorized Contract]
+    C --> D[Elevated Privileges]
+
+    E[Admin Key] -->|Compromise| F[Root Contract]
+    F --> G[rely/deny]
+    G --> H[Full Protocol Control]
+
+    I[Attacker] -->|Bypass| J[Guardian]
+    J --> K[No Pause Capability]
+
+    style A fill:#d1fae5,stroke:#22c55e
+    style I fill:#fecaca,stroke:#dc2626
+    style D fill:#fecaca,stroke:#dc2626
+    style H fill:#fecaca,stroke:#dc2626
+            `;
+
+            document.getElementById('privilegeDiagram').textContent = diagram;
+
+            let html = '<h2>Escalation Paths</h2><table><thead><tr><th>Contract</th><th>Entry Point</th><th>Risk</th><th>Path</th></tr></thead><tbody>';
+
+            privMap.entry_points.forEach(entry => {
+                html += `
+                    <tr>
+                        <td><strong>${entry.contract}</strong></td>
+                        <td><code>${entry.function}</code></td>
+                        <td><span class="risk-badge risk-${entry.risk.toLowerCase()}">${entry.risk}</span></td>
+                        <td>${entry.path}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            document.getElementById('privilegeContent').innerHTML = html;
+        }
+
+        function renderRecommendations(recommendations) {
+            let html = `
+                <h2 style="color: #dc2626;">🔴 Immediate (Critical)</h2>
+                <ul class="recommendation-list">
+                    ${recommendations.immediate.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+
+                <h2 style="color: #f59e0b;">🟡 Short-term (1-2 months)</h2>
+                <ul class="recommendation-list">
+                    ${recommendations.short_term.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+
+                <h2 style="color: #22c55e;">🟢 Long-term (3-6 months)</h2>
+                <ul class="recommendation-list">
+                    ${recommendations.long_term.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+
+                <h2>📊 Monitoring Requirements</h2>
+                <ul class="recommendation-list">
+                    ${recommendations.monitoring.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+            `;
+
+            document.getElementById('recommendationsContent').innerHTML = html;
+        }
+
+        function renderCTOBriefing(briefing) {
+            let html = `
+                <h3>${briefing.title}</h3>
+                <p><strong>Date:</strong> ${briefing.date}</p>
+                <p><strong>Prepared For:</strong> ${briefing.prepared_for}</p>
+                <p><strong>Prepared By:</strong> ${briefing.prepared_by}</p>
+
+                <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                    <h3>Executive Summary</h3>
+                    <p style="white-space: pre-line;">${briefing.executive_summary}</p>
+                </div>
+
+                <h3>Risk Summary</h3>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-number" style="color: #dc2626;">${briefing.risk_summary.overall_risk}</div>
+                        <div class="stat-label">Overall Risk</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">${briefing.risk_summary.critical_issues}</div>
+                        <div class="stat-label">Critical Issues</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">${briefing.risk_summary.high_issues}</div>
+                        <div class="stat-label">High Issues</div>
+                    </div>
+                </div>
+
+                <div style="background: ${briefing.risk_summary.deployment_recommendation.includes('DO NOT') ? '#fef2f2' : '#f0fdf4'};
+                            border-left: 4px solid ${briefing.risk_summary.deployment_recommendation.includes('DO NOT') ? '#dc2626' : '#22c55e'};
+                            padding: 15px; margin: 20px 0; border-radius: 4px;">
+                    <strong>Deployment Recommendation:</strong> ${briefing.risk_summary.deployment_recommendation}
+                </div>
+
+                <h3>Top 5 Risks</h3>
+                <ol>
+                    ${briefing.top_5_risks.map(risk => `<li>${risk}</li>`).join('')}
+                </ol>
+
+                <h3>Financial Exposure</h3>
+                <ul>
+                    <li><strong>Potential Loss:</strong> ${briefing.financial_exposure.potential_loss_per_incident}</li>
+                    <li><strong>Annual Risk:</strong> ${briefing.financial_exposure.annual_risk}</li>
+                    <li><strong>Insurance:</strong> ${briefing.financial_exposure.insurance_recommendation}</li>
+                    <li><strong>Bug Bounty:</strong> ${briefing.financial_exposure.bug_bounty_recommendation}</li>
+                </ul>
+
+                <h3>Timeline</h3>
+                <table>
+                    <tr><td>Critical Fixes</td><td>${briefing.timeline.critical_fixes}</td></tr>
+                    <tr><td>High Priority Fixes</td><td>${briefing.timeline.high_priority_fixes}</td></tr>
+                    <tr><td>Full Remediation</td><td>${briefing.timeline.full_remediation}</td></tr>
+                    <tr><td>Monitoring Setup</td><td>${briefing.timeline.monitoring_setup}</td></tr>
+                </table>
+
+                <h3>Next Steps</h3>
+                <ol>
+                    ${briefing.next_steps.map(step => `<li>${step}</li>`).join('')}
+                </ol>
+
+                <h3>Questions for Leadership</h3>
+                <ul>
+                    ${briefing.questions_for_leadership.map(q => `<li>${q}</li>`).join('')}
+                </ul>
+            `;
+
+            document.getElementById('ctoBriefingContent').innerHTML = html;
+        }
+
+        // Load report on page load
+        loadReport();
+    </script>
+</body>
+</html>

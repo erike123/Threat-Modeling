@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centrifuge v3 - Filtered Threat Model</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #1a1a1a;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #374151;
+            margin-top: 40px;
+        }
+        .filters {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .filter-section {
+            margin-bottom: 20px;
+        }
+        .filter-section label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+        .filter-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .chip {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9em;
+        }
+        .chip:hover {
+            border-color: #3b82f6;
+        }
+        .chip.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        .chip.priority {
+            border-color: #dc2626;
+        }
+        .chip.priority.active {
+            background: #dc2626;
+            border-color: #dc2626;
+        }
+        .search-box {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+        .search-box:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        .stat-card .label {
+            color: #6b7280;
+            font-size: 0.9em;
+        }
+        .threat-list {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .threat-item {
+            border-left: 4px solid #e5e7eb;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f9fafb;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .threat-item:hover {
+            background: #f3f4f6;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .threat-item.hidden {
+            display: none;
+        }
+        .threat-item.critical {
+            border-left-color: #dc2626;
+        }
+        .threat-item.high {
+            border-left-color: #f59e0b;
+        }
+        .threat-item.medium {
+            border-left-color: #eab308;
+        }
+        .threat-item.low {
+            border-left-color: #22c55e;
+        }
+        .threat-item.priority-match {
+            border-left-width: 6px;
+            border-left-color: #dc2626;
+            background: #fef2f2;
+        }
+        .threat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+        .threat-title {
+            font-weight: 600;
+            color: #1f2937;
+            flex: 1;
+        }
+        .threat-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-left: 10px;
+        }
+        .badge-critical {
+            background: #fecaca;
+            color: #991b1b;
+        }
+        .badge-high {
+            background: #fed7aa;
+            color: #9a3412;
+        }
+        .badge-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .badge-low {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .badge-priority {
+            background: #dc2626;
+            color: white;
+            margin-left: 5px;
+        }
+        .threat-meta {
+            color: #6b7280;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+        .threat-description {
+            color: #374151;
+            line-height: 1.6;
+        }
+        .threat-keywords {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .keyword {
+            background: #e5e7eb;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            color: #4b5563;
+        }
+        .critical { color: #dc2626; }
+        .high { color: #f59e0b; }
+        .medium { color: #eab308; }
+        .low { color: #22c55e; }
+        .toggle-btn {
+            margin: 10px 0;
+            padding: 10px 20px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .toggle-btn:hover {
+            background: #2563eb;
+        }
+        .out-of-scope-notice {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 Centrifuge v3 - Filtered Threat Model (In-Scope Only)</h1>
+
+        <div class="out-of-scope-notice">
+            <strong>⚠️ Out of Scope:</strong> Previous V3 audits, Hub/Balance Sheet Manager trust issues, known griefing,
+            cross-chain timing (except token loss), gas estimation, theoretical issues without PoC.
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="number" id="totalThreats">-</div>
+                <div class="label">Total Threats</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="inScopeThreats">-</div>
+                <div class="label">In-Scope</div>
+            </div>
+            <div class="stat-card">
+                <div class="number high" id="priorityThreats">-</div>
+                <div class="label">Priority Vulnerabilities</div>
+            </div>
+            <div class="stat-card">
+                <div class="number critical" id="criticalThreats">-</div>
+                <div class="label">Critical/High Severity</div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <h2>🔍 Priority Vulnerability Filters</h2>
+            <div class="filter-section">
+                <label>Search Priority Vulnerabilities:</label>
+                <input type="text" class="search-box" id="searchBox" placeholder="Search by contract, function, or description...">
+            </div>
+
+            <div class="filter-section">
+                <label>Focus Areas (Click to filter):</label>
+                <div class="filter-chips" id="priorityFilters">
+                    <div class="chip priority" data-filter="storage">Storage Layout Issues</div>
+                    <div class="chip priority" data-filter="proxy">Proxy Logic Misalignment</div>
+                    <div class="chip priority" data-filter="access">Access Control Bypass</div>
+                    <div class="chip priority" data-filter="insolvency">Edge-Case Insolvency</div>
+                    <div class="chip priority" data-filter="precision">Precision Loss</div>
+                    <div class="chip priority" data-filter="oracle">Stale Price Oracle</div>
+                    <div class="chip priority" data-filter="queue">Batched Deposit Queue</div>
+                    <div class="chip priority" data-filter="init">Vault Initialization Race</div>
+                    <div class="chip priority" data-filter="crosschain">Token Loss Cross-Chain</div>
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <label>Severity:</label>
+                <div class="filter-chips" id="severityFilters">
+                    <div class="chip" data-severity="critical">Critical</div>
+                    <div class="chip active" data-severity="high">High</div>
+                    <div class="chip active" data-severity="medium">Medium</div>
+                    <div class="chip" data-severity="low">Low</div>
+                </div>
+            </div>
+
+            <button class="toggle-btn" id="resetBtn">Reset All Filters</button>
+            <button class="toggle-btn" id="exportBtn">Export Filtered Results</button>
+        </div>
+
+        <h2>📋 Filtered Threat List</h2>
+        <div class="threat-list" id="threatList">
+            <p>Loading threats...</p>
+        </div>
+    </div>
+
+    <script>
+        // Priority vulnerability definitions
+        const priorityVulnerabilities = {
+            storage: {
+                keywords: ['storage', 'upgrade', 'proxy', 'layout', 'collision', 'slot'],
+                contracts: ['Upgradeable', 'Proxy'],
+                description: 'Storage Layout Issues'
+            },
+            proxy: {
+                keywords: ['proxy', 'implementation', 'delegatecall', 'initialize', 'selector'],
+                contracts: ['Proxy', 'Hub', 'Spoke'],
+                description: 'Proxy Logic Misalignment'
+            },
+            access: {
+                keywords: ['auth', 'access control', 'onlyOwner', 'privileged', 'factory', 'bypass', 'authorization'],
+                contracts: ['Factory', 'Root', 'Auth', 'Guardian'],
+                functions: ['auth', 'rely', 'deny', 'ward'],
+                description: 'Access Control Bypass'
+            },
+            insolvency: {
+                keywords: ['insolvency', 'withdrawal', 'redeem', 'liquidity', 'race', 'frontrun'],
+                contracts: ['AsyncVault', 'Vault', 'Manager', 'BalanceSheet', 'Escrow'],
+                functions: ['withdraw', 'redeem', 'requestRedeem'],
+                description: 'Edge-Case Insolvency'
+            },
+            precision: {
+                keywords: ['precision', 'rounding', 'overflow', 'underflow', 'math', 'calculation'],
+                contracts: ['PricingLib', 'Valuation', 'Accounting', 'BalanceSheet'],
+                description: 'Precision Loss'
+            },
+            oracle: {
+                keywords: ['oracle', 'price', 'stale', 'sandwich', 'manipulation', 'MEV'],
+                contracts: ['Valuation', 'PricingLib', 'BalanceSheet'],
+                functions: ['updateAccountingValue', 'pricePoolPerAsset', 'pricePoolPerShare'],
+                description: 'Stale Price Oracle'
+            },
+            queue: {
+                keywords: ['batch', 'queue', 'deposit', 'manipulation', 'DOS', 'griefing'],
+                contracts: ['AsyncVault', 'Manager', 'ShareClassManager'],
+                functions: ['requestDeposit', 'approveDeposits', 'claimDeposit'],
+                description: 'Batched Deposit Queue'
+            },
+            init: {
+                keywords: ['initialize', 'init', 'constructor', 'race', 'frontrun', 'create'],
+                contracts: ['AsyncVault', 'Vault', 'Factory'],
+                functions: ['initialize', 'constructor', 'newVault', 'createPool'],
+                description: 'Vault Initialization Race'
+            },
+            crosschain: {
+                keywords: ['cross-chain', 'bridge', 'message', 'token loss', 'stuck', 'Gateway'],
+                contracts: ['Gateway', 'Adapter', 'MessageProcessor', 'Escrow'],
+                functions: ['send', 'receive', 'dispatch', 'execute'],
+                description: 'Token Loss Cross-Chain'
+            }
+        };
+
+        // Out of scope patterns
+        const outOfScopePatterns = [
+            /griefing.*createPool/i,
+            /arbitrage/i,
+            /cross-chain.*timing/i,
+            /cross-chain.*order/i,
+            /race.*condition.*message/i,
+            /GasService/i,
+            /subsidized.*spam/i,
+            /AsyncRequest.*_withdraw.*price/i,
+            /Root\.relySchedule.*timelock/i,
+            /fee-on-transfer/i,
+            /ERC777/i,
+            /rebasing/i,
+            /theoretical.*without.*PoC/i
+        ];
+
+        let allThreats = [];
+        let filteredThreats = [];
+        let activeFilters = {
+            priority: new Set(),
+            severity: new Set(['high', 'medium']),
+            search: ''
+        };
+
+        // Load threat model data
+        async function loadThreats() {
+            try {
+                const response = await fetch('threat-model.json');
+                const data = await response.json();
+
+                // Extract threats from contracts
+                allThreats = [];
+                data.contracts.forEach(contract => {
+                    if (contract.threats) {
+                        contract.threats.forEach(threat => {
+                            allThreats.push({
+                                ...threat,
+                                contract: contract.name,
+                                file: contract.file
+                            });
+                        });
+                    }
+                });
+
+                // Filter and categorize threats
+                processThreats();
+                updateStats();
+                renderThreats();
+            } catch (error) {
+                console.error('Error loading threats:', error);
+                document.getElementById('threatList').innerHTML =
+                    '<p>Error loading threat-model.json. Make sure the file is in the same directory.</p>';
+            }
+        }
+
+        function matchesPriorityVulnerability(threat) {
+            const matches = [];
+
+            Object.entries(priorityVulnerabilities).forEach(([key, vuln]) => {
+                let score = 0;
+                const text = `${threat.contract} ${threat.function || ''} ${threat.description || ''} ${threat.category || ''}`.toLowerCase();
+
+                // Check keywords
+                vuln.keywords.forEach(keyword => {
+                    if (text.includes(keyword.toLowerCase())) score += 2;
+                });
+
+                // Check contracts
+                if (vuln.contracts) {
+                    vuln.contracts.forEach(contractPattern => {
+                        if (threat.contract.includes(contractPattern)) score += 3;
+                    });
+                }
+
+                // Check functions
+                if (vuln.functions && threat.function) {
+                    vuln.functions.forEach(funcPattern => {
+                        if (threat.function.includes(funcPattern)) score += 3;
+                    });
+                }
+
+                if (score > 0) {
+                    matches.push({ type: key, score, description: vuln.description });
+                }
+            });
+
+            return matches;
+        }
+
+        function isOutOfScope(threat) {
+            const text = `${threat.contract} ${threat.function || ''} ${threat.description || ''}`;
+
+            // Check if matches any out-of-scope pattern
+            for (const pattern of outOfScopePatterns) {
+                if (pattern.test(text)) {
+                    return true;
+                }
+            }
+
+            // Filter out issues related to trusted components
+            if (threat.contract === 'Hub' || threat.contract === 'BalanceSheet') {
+                if (threat.description && threat.description.includes('manager')) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        function processThreats() {
+            filteredThreats = allThreats.map(threat => {
+                const priorityMatches = matchesPriorityVulnerability(threat);
+                const outOfScope = isOutOfScope(threat);
+
+                return {
+                    ...threat,
+                    priorityMatches,
+                    isPriority: priorityMatches.length > 0,
+                    outOfScope,
+                    inScope: !outOfScope
+                };
+            }).filter(t => t.inScope); // Only show in-scope threats
+        }
+
+        function updateStats() {
+            const inScope = filteredThreats.filter(t => t.inScope);
+            const priority = inScope.filter(t => t.isPriority);
+            const critical = inScope.filter(t =>
+                t.severity === 'critical' || t.severity === 'high'
+            );
+
+            document.getElementById('totalThreats').textContent = allThreats.length;
+            document.getElementById('inScopeThreats').textContent = inScope.length;
+            document.getElementById('priorityThreats').textContent = priority.length;
+            document.getElementById('criticalThreats').textContent = critical.length;
+        }
+
+        function applyFilters() {
+            const threats = document.querySelectorAll('.threat-item');
+
+            threats.forEach((element, index) => {
+                const threat = filteredThreats[index];
+                if (!threat) return;
+
+                let show = true;
+
+                // Priority filter
+                if (activeFilters.priority.size > 0) {
+                    const matchesFilter = threat.priorityMatches.some(m =>
+                        activeFilters.priority.has(m.type)
+                    );
+                    show = show && matchesFilter;
+                }
+
+                // Severity filter
+                if (activeFilters.severity.size > 0) {
+                    show = show && activeFilters.severity.has(threat.severity || 'low');
+                }
+
+                // Search filter
+                if (activeFilters.search) {
+                    const searchText = activeFilters.search.toLowerCase();
+                    const threatText = `${threat.contract} ${threat.function || ''} ${threat.description || ''}`.toLowerCase();
+                    show = show && threatText.includes(searchText);
+                }
+
+                element.classList.toggle('hidden', !show);
+            });
+        }
+
+        function renderThreats() {
+            const container = document.getElementById('threatList');
+
+            if (filteredThreats.length === 0) {
+                container.innerHTML = '<p>No in-scope threats found.</p>';
+                return;
+            }
+
+            // Sort by priority first, then severity
+            const sorted = [...filteredThreats].sort((a, b) => {
+                if (a.isPriority && !b.isPriority) return -1;
+                if (!a.isPriority && b.isPriority) return 1;
+
+                const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+                return (severityOrder[a.severity] || 3) - (severityOrder[b.severity] || 3);
+            });
+
+            container.innerHTML = sorted.map(threat => {
+                const severity = threat.severity || 'low';
+                const priorityBadges = threat.priorityMatches.map(m =>
+                    `<span class="threat-badge badge-priority" title="${m.description}">🎯 ${m.description}</span>`
+                ).join('');
+
+                const keywords = threat.priorityMatches.flatMap(m =>
+                    priorityVulnerabilities[m.type].keywords
+                );
+
+                return `
+                    <div class="threat-item ${severity} ${threat.isPriority ? 'priority-match' : ''}">
+                        <div class="threat-header">
+                            <div class="threat-title">${threat.contract}.${threat.function || 'general'}</div>
+                            <div>
+                                <span class="threat-badge badge-${severity}">${severity}</span>
+                                ${priorityBadges}
+                            </div>
+                        </div>
+                        <div class="threat-meta">
+                            <strong>Category:</strong> ${threat.category || 'Unknown'} |
+                            <strong>ID:</strong> ${threat.id || 'N/A'}
+                        </div>
+                        <div class="threat-description">
+                            ${threat.description || 'No description available'}
+                        </div>
+                        ${keywords.length > 0 ? `
+                            <div class="threat-keywords">
+                                ${keywords.map(k => `<span class="keyword">${k}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            applyFilters();
+        }
+
+        // Event listeners
+        document.getElementById('priorityFilters').addEventListener('click', (e) => {
+            if (e.target.classList.contains('chip')) {
+                const filter = e.target.dataset.filter;
+                e.target.classList.toggle('active');
+
+                if (activeFilters.priority.has(filter)) {
+                    activeFilters.priority.delete(filter);
+                } else {
+                    activeFilters.priority.add(filter);
+                }
+
+                applyFilters();
+            }
+        });
+
+        document.getElementById('severityFilters').addEventListener('click', (e) => {
+            if (e.target.classList.contains('chip')) {
+                const severity = e.target.dataset.severity;
+                e.target.classList.toggle('active');
+
+                if (activeFilters.severity.has(severity)) {
+                    activeFilters.severity.delete(severity);
+                } else {
+                    activeFilters.severity.add(severity);
+                }
+
+                applyFilters();
+            }
+        });
+
+        document.getElementById('searchBox').addEventListener('input', (e) => {
+            activeFilters.search = e.target.value;
+            applyFilters();
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            activeFilters = {
+                priority: new Set(),
+                severity: new Set(['high', 'medium']),
+                search: ''
+            };
+
+            document.getElementById('searchBox').value = '';
+            document.querySelectorAll('.chip').forEach(chip => {
+                chip.classList.remove('active');
+                if (chip.dataset.severity === 'high' || chip.dataset.severity === 'medium') {
+                    chip.classList.add('active');
+                }
+            });
+
+            applyFilters();
+        });
+
+        document.getElementById('exportBtn').addEventListener('click', () => {
+            const visible = filteredThreats.filter((threat, index) => {
+                const element = document.querySelectorAll('.threat-item')[index];
+                return element && !element.classList.contains('hidden');
+            });
+
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                filters: {
+                    priority: Array.from(activeFilters.priority),
+                    severity: Array.from(activeFilters.severity),
+                    search: activeFilters.search
+                },
+                totalThreats: visible.length,
+                threats: visible
+            };
+
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `centrifuge-v3-filtered-threats-${Date.now()}.json`;
+            a.click();
+        });
+
+        // Load threats on page load
+        loadThreats();
+    </script>
+</body>
+</html>

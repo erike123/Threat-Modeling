@@ -1,0 +1,116 @@
+{
+  "audit_scope": {
+    "name": "Centrifuge V3 Security Audit",
+    "description": "Focused audit scope excluding previous audit findings and trusted components",
+
+    "out_of_scope": {
+      "categories": [
+        {
+          "name": "Previous Audit Findings",
+          "description": "Everything from previous V3 audits",
+          "reference": "https://github.com/centrifuge/protocol-v3/tree/main/docs/audits"
+        },
+        {
+          "name": "Trusted Components",
+          "items": [
+            "Hub and Balance Sheet Managers are fully trusted",
+            "Any issue caused by misuse from the manager is invalid"
+          ]
+        },
+        {
+          "name": "Known Issues",
+          "items": [
+            "Griefing issue on Hub.createPool",
+            "Arbitrage between different assets/currencies in the same pool (solved by identity valuation)",
+            "Cross-chain message timing issues (wrong order, race conditions) - EXCEPT token loss",
+            "GasService estimate under/overestimation",
+            "Subsidized funds spam (will add min investment limits)",
+            "AsyncRequest._withdraw() price timing during approval",
+            "Root.relySchedule timelock bypass"
+          ]
+        },
+        {
+          "name": "Deployment Constraints",
+          "items": [
+            "Only deployed on chains with Cancun EVM support",
+            "No zksync deployment",
+            "No fee-on-transfer tokens",
+            "No ERC777 callbacks",
+            "No rebasing tokens"
+          ]
+        },
+        {
+          "name": "Low Priority",
+          "items": [
+            "Edge-case theoretical issues without PoC"
+          ]
+        }
+      ]
+    },
+
+    "in_scope_priority": {
+      "critical_vulnerabilities": [
+        {
+          "name": "Storage Layout Issues",
+          "description": "Incorrect storage layout on upgrade",
+          "keywords": ["storage", "upgrade", "proxy", "layout", "collision", "slot"],
+          "contracts": ["*Upgradeable", "*Proxy"]
+        },
+        {
+          "name": "Proxy Logic Misalignment",
+          "description": "Proxy and implementation logic misalignment",
+          "keywords": ["proxy", "implementation", "delegatecall", "initialize", "selector"],
+          "contracts": ["*Proxy", "Hub", "Spoke"]
+        },
+        {
+          "name": "Access Control Bypass",
+          "description": "Access control bypass in factory calls or privileged functions",
+          "keywords": ["auth", "access control", "onlyOwner", "privileged", "factory", "bypass"],
+          "contracts": ["*Factory", "Root", "Auth", "Guardian"],
+          "functions": ["auth", "rely", "deny", "ward"]
+        },
+        {
+          "name": "Edge-Case Insolvency",
+          "description": "Edge-case insolvency during rapid withdrawal",
+          "keywords": ["insolvency", "withdrawal", "redeem", "liquidity", "race", "frontrun"],
+          "contracts": ["AsyncVault", "*Vault", "*Manager", "BalanceSheet", "Escrow"],
+          "functions": ["withdraw", "redeem", "requestRedeem"]
+        },
+        {
+          "name": "Precision Loss",
+          "description": "Precision loss over long time horizon",
+          "keywords": ["precision", "rounding", "overflow", "underflow", "math", "calculation"],
+          "contracts": ["PricingLib", "*Valuation", "Accounting", "BalanceSheet"]
+        },
+        {
+          "name": "Stale Price Oracle",
+          "description": "Stale price oracle exploited with sandwiching",
+          "keywords": ["oracle", "price", "stale", "sandwich", "manipulation", "MEV"],
+          "contracts": ["*Valuation", "PricingLib", "BalanceSheet"],
+          "functions": ["updateAccountingValue", "pricePoolPerAsset", "pricePoolPerShare"]
+        },
+        {
+          "name": "Batched Deposit Queue Manipulation",
+          "description": "Manipulation of batched deposit queue",
+          "keywords": ["batch", "queue", "deposit", "manipulation", "DOS", "griefing"],
+          "contracts": ["AsyncVault", "*Manager", "ShareClassManager"],
+          "functions": ["requestDeposit", "approveDeposits", "claimDeposit"]
+        },
+        {
+          "name": "Vault Initialization Race",
+          "description": "Vault initialization race conditions",
+          "keywords": ["initialize", "init", "constructor", "race", "frontrun", "create"],
+          "contracts": ["AsyncVault", "*Vault", "*Factory"],
+          "functions": ["initialize", "constructor", "newVault", "createPool"]
+        },
+        {
+          "name": "Token Loss in Cross-Chain",
+          "description": "Loss of tokens in cross-chain operations",
+          "keywords": ["cross-chain", "bridge", "message", "token loss", "stuck", "Gateway"],
+          "contracts": ["Gateway", "*Adapter", "MessageProcessor", "Escrow"],
+          "functions": ["send", "receive", "dispatch", "execute"]
+        }
+      ]
+    }
+  }
+}

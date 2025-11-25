@@ -1,0 +1,43 @@
+flowchart LR
+    %% Attack Surface - Entry Points (Top 20 by Risk)
+
+    subgraph HighRisk["🔴 High Risk Entry Points"]
+        HubHelpers_updateAccountingVal["HubHelpers.updateAccountingValue() 📞"]
+        Spoke_registerAsset["Spoke.registerAsset() 💰📞"]
+        HubHelpers_updateAccountingAmo["HubHelpers.updateAccountingAmount() 📞"]
+        MessageDispatcher_sendNotifyPr["MessageDispatcher.sendNotifyPricePoolPerAsset() 📞"]
+        MessageDispatcher_sendUpdateVa["MessageDispatcher.sendUpdateVault() 📞"]
+        MessageDispatcher_sendUpdateHo["MessageDispatcher.sendUpdateHoldingAmount() 📞"]
+        MessageDispatcher_sendSetReque["MessageDispatcher.sendSetRequestManager() 📞"]
+    end
+
+    subgraph MediumRisk["🟡 Medium Risk Entry Points"]
+        MerkleProofManager_fallback["MerkleProofManager.fallback() 💰⚠️"]
+        ShareClassManager_approveRedee["ShareClassManager.approveRedeems()"]
+        PoolEscrow_fallback["PoolEscrow.fallback() 💰⚠️"]
+        VaultDecoder_deposit["VaultDecoder.deposit() 📞⚠️"]
+        VaultDecoder_mint["VaultDecoder.mint() 📞⚠️"]
+        VaultDecoder_withdraw["VaultDecoder.withdraw() 📞⚠️"]
+        VaultDecoder_redeem["VaultDecoder.redeem() 📞⚠️"]
+    end
+
+    subgraph LowRisk["🟢 Low Risk Entry Points"]
+        OnOfframpManager_supportsInter["OnOfframpManager.supportsInterface()"]
+        ShareClassManager_cancelDeposi["ShareClassManager.cancelDepositRequest()"]
+        ShareClassManager_cancelRedeem["ShareClassManager.cancelRedeemRequest()"]
+        ShareClassManager_updateShareP["ShareClassManager.updateSharePrice()"]
+        ShareClassManager_previewNextS["ShareClassManager.previewNextShareClassId()"]
+        ShareClassManager_previewShare["ShareClassManager.previewShareClassId()"]
+    end
+
+    %% Risk Flow
+    Attacker((🎭 Attacker)) --> HighRisk
+    Attacker --> MediumRisk
+
+    classDef highRiskClass fill:#ffcdd2,stroke:#b71c1c
+    classDef mediumRiskClass fill:#fff9c4,stroke:#f57f17
+    classDef lowRiskClass fill:#c8e6c9,stroke:#2e7d32
+
+    class HighRisk highRiskClass
+    class MediumRisk mediumRiskClass
+    class LowRisk lowRiskClass

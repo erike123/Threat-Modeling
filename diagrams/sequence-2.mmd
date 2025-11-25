@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant Spoke as Spoke Chain
+    participant Gateway as Gateway
+    participant Adapter as Bridge Adapter
+    participant External as External Bridge
+    participant HubGateway as Hub Gateway
+    participant Hub as Hub Chain
+
+    Spoke->>Gateway: send(message)
+    activate Gateway
+    Gateway->>Gateway: Batch messages
+    Gateway->>Adapter: dispatch(payload)
+    activate Adapter
+    Adapter->>External: Bridge-specific call
+    deactivate Adapter
+    deactivate Gateway
+
+    External-->>HubGateway: Receive message
+    activate HubGateway
+    HubGateway->>HubGateway: Validate & Parse
+    HubGateway->>Hub: Execute handler
+    activate Hub
+    Hub->>Hub: Process request
+    Hub-->>HubGateway: Response
+    deactivate Hub
+    deactivate HubGateway

@@ -1,0 +1,140 @@
+flowchart TB
+    %% Architecture Overview
+
+    subgraph Users["👤 Users"]
+        EOA[External Accounts]
+    end
+
+    subgraph Core["⚙️ Core"]
+        OnOfframpManager["OnOfframpManager"]
+        MerkleProofManager["MerkleProofManager"]
+        ShareClassManager["ShareClassManager"]
+        HubRegistry["HubRegistry"]
+        HubHelpers["HubHelpers"]
+        IOnOfframpManager["IOnOfframpManager"]
+        IMerkleProofManager["IMerkleProofManager"]
+        IDepositManager["IDepositManager"]
+        IWithdrawManager["IWithdrawManager"]
+        SyncManager["SyncManager"]
+        CoreMore["... +16 more"]
+    end
+
+    subgraph Factory["🏭 Factory"]
+        OnOfframpManagerFactory["OnOfframpManagerF..."]
+        MerkleProofManagerFactory["MerkleProofManage..."]
+        IOnOfframpManagerFactory["IOnOfframpManager..."]
+        IMerkleProofManagerFactory["IMerkleProofManag..."]
+        IERC6909Factory["IERC6909Factory"]
+    end
+
+    subgraph Unknown["❓ Unknown"]
+        Holdings["Holdings"]
+        TransientJournal["TransientJournal"]
+        Accounting["Accounting"]
+        RedemptionRestrictions["RedemptionRestric..."]
+        FullRestrictions["FullRestrictions"]
+        FreezeOnly["FreezeOnly"]
+        FreelyTransferable["FreelyTransferable"]
+        GasService["GasService"]
+        IdentityValuation["IdentityValuation"]
+        IERC7751["IERC7751"]
+        UnknownMore["... +47 more"]
+    end
+
+    subgraph Token["🪙 Token"]
+        TokenRecoverer["TokenRecoverer"]
+        ERC20["ERC20"]
+        ShareToken["ShareToken"]
+        ITokenRecoverer["ITokenRecoverer"]
+        IERC20Metadata["IERC20Metadata"]
+        TokenFactory["TokenFactory"]
+        IShareToken["IShareToken"]
+        ITokenFactory["ITokenFactory"]
+    end
+
+    subgraph AccessControl["🔐 Access Control"]
+        Root["Root"]
+        Guardian["Guardian"]
+        Auth["Auth"]
+        IRoot["IRoot"]
+        IHubGuardianActions["IHubGuardianActions"]
+        IGuardian["IGuardian"]
+        IRootMessageSender["IRootMessageSender"]
+        IAuth["IAuth"]
+    end
+
+    subgraph Storage["💾 Storage"]
+        PoolEscrow["PoolEscrow"]
+        Escrow["Escrow"]
+        IPoolEscrow["IPoolEscrow"]
+        PoolEscrowFactory["PoolEscrowFactory"]
+        TransientStorageLib["TransientStorageLib"]
+        IEscrow["IEscrow"]
+        IPoolEscrowProvider["IPoolEscrowProvider"]
+        IPoolEscrowFactory["IPoolEscrowFactory"]
+    end
+
+    subgraph Messaging["📡 Messaging"]
+        MessageProcessor["MessageProcessor"]
+        MessageDispatcher["MessageDispatcher"]
+        UpdateRestrictionMessageLib["UpdateRestriction..."]
+        RequestMessageLib["RequestMessageLib"]
+        RequestCallbackMessageLib["RequestCallbackMe..."]
+        MessageProofLib["MessageProofLib"]
+        MessageLib["MessageLib"]
+        IMessageSender["IMessageSender"]
+        IMessageProperties["IMessageProperties"]
+        IMessageProcessor["IMessageProcessor"]
+        MessagingMore["... +16 more"]
+    end
+
+    subgraph Library["📚 Library"]
+        BaseValuation["BaseValuation"]
+        ReentrancyProtection["ReentrancyProtection"]
+        Recoverable["Recoverable"]
+        Multicall["Multicall"]
+        PricingLib["PricingLib"]
+        TransientBytesLib["TransientBytesLib"]
+        TransientArrayLib["TransientArrayLib"]
+        StringLib["StringLib"]
+        SignatureLib["SignatureLib"]
+        SafeTransferLib["SafeTransferLib"]
+        LibraryMore["... +7 more"]
+    end
+
+    subgraph Vault["🏦 Vault"]
+        VaultDecoder["VaultDecoder"]
+        SyncDepositVault["SyncDepositVault"]
+        BaseVault["BaseVault"]
+        BaseAsyncRedeemVault["BaseAsyncRedeemVault"]
+        BaseSyncDepositVault["BaseSyncDepositVault"]
+        AsyncVault["AsyncVault"]
+        IERC7540Deposit["IERC7540Deposit"]
+        IERC7540Redeem["IERC7540Redeem"]
+        IVaultRouter["IVaultRouter"]
+        IBaseVault["IBaseVault"]
+        VaultMore["... +7 more"]
+    end
+
+    %% Connections
+    EOA --> Router
+    EOA --> Vault
+    Vault --> Core
+    Core --> Storage
+    Core --> Messaging
+    Messaging --> External[("🌐 External Chains")]
+    AccessControl -.-> Core
+    AccessControl -.-> Vault
+
+    %% Styling
+    classDef userClass fill:#e1f5fe,stroke:#01579b
+    classDef coreClass fill:#f3e5f5,stroke:#4a148c
+    classDef vaultClass fill:#e8f5e9,stroke:#1b5e20
+    classDef msgClass fill:#fff3e0,stroke:#e65100
+    classDef accessClass fill:#ffebee,stroke:#b71c1c
+
+    class Users userClass
+    class Core coreClass
+    class Vault vaultClass
+    class Messaging msgClass
+    class AccessControl accessClass
